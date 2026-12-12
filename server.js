@@ -1,5 +1,7 @@
 const express = require("express"), { Pool } = require("pg"), path = require("path"), crypto = require("crypto"), fs = require("fs");
 const app = express(); app.set("trust proxy", 1); app.disable("x-powered-by");
+app.set('trust proxy', 1);
+app.use(require('./honeypot'));
 app.use((q, s, n) => { // HTTPS obligatoire en production (Render envoie x-forwarded-proto)
   if ((process.env.RENDER || process.env.NODE_ENV === "production") && (q.headers["x-forwarded-proto"] || "https") === "http") return s.redirect(301, "https://" + q.headers.host + q.originalUrl);
   n();
