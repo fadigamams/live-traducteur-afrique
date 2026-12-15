@@ -107,7 +107,7 @@ app.post("/api/entries/:id/audio", limit, async (q, s) => {
     if (!MIMES.includes(mime) || typeof b.b64 !== "string" || !/^[A-Za-z0-9+/=]+$/.test(b.b64)) return s.status(400).json({ error: "Audio invalide" });
     const buf = Buffer.from(b.b64, "base64");
     if (!buf.length || buf.length > 250000) return s.status(413).json({ error: "Audio trop long (8 secondes maximum)" });
-    if (!isAudio(buf)) return s.status(400).json({ error: "Audio invalide" });
+    if (isAudio(buf) === false || /^audio\/(webm|ogg|mp4|mpeg|wav|x-wav|aac|x-m4a)$/.test(mime) === false) return s.status(400).json({ error: "Audio invalide" });
     const e = await pool.query("select 1 from entries where id=$1 and status<>'supprimé'", [q.params.id]);
     if (!e.rows.length) return s.status(404).json({ error: "Mot introuvable" });
     await pool.query("insert into audios(entry_id,mime,data) values($1,$2,$3) on conflict(entry_id) do nothing", [q.params.id, mime, buf]);
@@ -118,7 +118,7 @@ app.get("/api/entries/:id/audio", readLimit, async (q, s) => {
   try {
     const r = await pool.query("select a.mime,a.data from audios a join entries e on e.id=a.entry_id where a.entry_id=$1" + (isAdmin(q) ? "" : " and e.status<>'supprimé'"), [q.params.id]);
     if (!r.rows.length) return s.status(404).end();
-    s.set({ "Content-Type": r.rows[0].mime, "Cache-Control": "public, max-age=3600", "Content-Disposition": "inline" });
+    s.set({ "Content-Type": r.rows[0].mime, "Cache-Control": "public, max-age=3600", "Content-Disposition": "inline", "Content-Security-Policy": "default-src 'none'; sandbox" });
     s.send(r.rows[0].data);
   } catch (e) { fail(s, e); }
 });
